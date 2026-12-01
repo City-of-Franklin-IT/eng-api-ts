@@ -21,7 +21,7 @@ Backend API service that handles database CRUD operations for Engineering depart
 - **Editor Tracking**: Automatic user tracking for all create/update operations
 - **Rate Limiting**: Built-in API rate limiting protection
 - **Image Processing**: Sharp integration for image optimization
-- **Email Notifications**: Automated email workflows using Nodemailer
+- **Email Notifications**: Automated email workflows sent through Microsoft Graph (app-only, certificate auth)
 
 ## Prerequisites
 
