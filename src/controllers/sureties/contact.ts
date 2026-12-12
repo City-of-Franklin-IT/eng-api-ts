@@ -1,7 +1,7 @@
 import asyncHandler from '@middleware/async'
 import { ErrorResponse } from '@utils/errorResponse'
 import editorTracking from '@utils/editorTracking'
-import { Bond, BondContact, Contact, ContactEmail, ContactPhone, sequelize } from '@models/sureties'
+import { Bond, BondContact, Contact, ContactEmail, ContactPhone } from '@models/sureties'
 
 // Types
 import { Request, Response, NextFunction } from 'express'
@@ -121,13 +121,11 @@ export const updateContact = asyncHandler(async (req: Request<{ uuid: string }, 
 //@route   DELETE /api/v2/sureties/contact/:uuid
 //@access  Private
 export const deleteContact = asyncHandler(async (req: Request<{ uuid: string }>, res: Response<ControllerResponse>, next: NextFunction) => {
-  // Emails, phones and bond links belong to the contact, so they go with it
-  const result = await sequelize.transaction(async transaction => {
-    await ContactEmail.destroy({ where: { contact: req.params.uuid }, transaction })
-    await ContactPhone.destroy({ where: { contact: req.params.uuid }, transaction })
-    await BondContact.destroy({ where: { contact: req.params.uuid }, transaction })
-
-    return Contact.destroy({ where: { uuid: req.params.uuid }, transaction })
+  // contactEmail, contactPhone and bondContact rows are removed by ON DELETE CASCADE in the database
+  const result = await Contact.destroy({
+    where: {
+      uuid: req.params.uuid
+    }
   })
 
   if(result === 0) {

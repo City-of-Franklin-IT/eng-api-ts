@@ -1,7 +1,7 @@
 import asyncHandler from '@middleware/async'
 import { ErrorResponse } from '@utils/errorResponse'
 import editorTracking from '@utils/editorTracking'
-import { Bond, BondClass, BondContact, BondHistory, BondType, Contact, ContactEmail, ContactPhone, ImprovementType, Meeting, Project, Subdivision, Surety, SuretyType, sequelize } from '@models/sureties'
+import { Bond, BondClass, BondContact, BondHistory, BondType, Contact, ContactEmail, ContactPhone, ImprovementType, Meeting, Project, Subdivision, Surety, SuretyType } from '@models/sureties'
 import { bondSearchWhere, isDateOnly, queryString } from './utils'
 
 // Types
@@ -220,12 +220,11 @@ export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {},
 //@route   DELETE /api/v2/sureties/bond/:uuid
 //@access  Private
 export const deleteBond = asyncHandler(async (req: Request<{ uuid: string }>, res: Response<ControllerResponse>, next: NextFunction) => {
-  // History and contact links belong to the bond, so they go with it
-  const result = await sequelize.transaction(async transaction => {
-    await BondHistory.destroy({ where: { bond: req.params.uuid }, transaction })
-    await BondContact.destroy({ where: { bond: req.params.uuid }, transaction })
-
-    return Bond.destroy({ where: { uuid: req.params.uuid }, transaction })
+  // bondHistory and bondContact rows are removed by ON DELETE CASCADE in the database
+  const result = await Bond.destroy({
+    where: {
+      uuid: req.params.uuid
+    }
   })
 
   if(result === 0) {
