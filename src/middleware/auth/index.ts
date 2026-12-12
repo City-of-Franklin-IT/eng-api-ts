@@ -25,7 +25,7 @@ export const entra = asyncHandler(async (req: Request, _res: Response, next: Nex
       nbf: iat,
       oid: '',
       preferred_username: 'test.o365-3@franklintn.gov',
-      roles: ["cip.write", "stormwater.write", "vesting.write", "traffic-calming.write"],
+      roles: ["cip.write", "stormwater.write", "vesting.write", "sureties.write", "traffic-calming.write"],
       sid: '',
       sub: '',
       tid: '',

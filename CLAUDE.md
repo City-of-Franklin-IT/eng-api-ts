@@ -25,10 +25,11 @@ npm run deploy       # Rsync to production server (cofasv30) and restart PM2 ser
 ## Architecture
 
 ### Multi-Database Setup
-This app connects to **5 separate SQL Server databases**, each configured in `src/config/config.ts`:
+This app connects to **6 separate SQL Server databases**, each configured in `src/config/config.ts`:
 - **stormwater**: Construction site tracking, inspections, violations
 - **cip**: Capital Improvement Projects
 - **vesting**: Development vesting periods and milestones
+- **sureties**: Development bonds/sureties, contacts and bond history
 - **traffic-calming**: Traffic calming petitions
 - **infor**: Integration with Infor ERP system
 
@@ -105,6 +106,7 @@ Create `src/config/config.env` with required variables:
   - `STORMWATER_DB_HOST`, `STORMWATER_DB_DATABASE`
   - `CIP_DB_HOST`, `CIP_DB_DATABASE`
   - `VESTING_DB_HOST`, `VESTING_DB_DATABASE`
+  - `SURETIES_DB_HOST`, `SURETIES_DB_DATABASE`
   - `CALMING_DB_HOST`, `CALMING_DB_DATABASE`
   - `INFOR_DB_HOST`, `INFOR_DB_DATABASE`
 - `ENTRA_URL` - Azure AD token validation endpoint

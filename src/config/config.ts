@@ -37,6 +37,18 @@ export default {
         "timezone": "US/Chicago",
         "logging": false
       },
+      "sureties": {
+        "username": process.env.DB_USERNAME,
+        "password": process.env.DB_PASSWORD,
+        "database": process.env.SURETIES_DB_DATABASE,
+        "host": process.env.SURETIES_DB_HOST,
+        "dialect": "mssql",
+        "dialectOptions": {
+          useUTC: true
+        },
+        "timezone": "US/Chicago",
+        "logging": false
+      },
       "traffic-calming": {
         "username": process.env.DB_USERNAME,
         "password": process.env.DB_PASSWORD,
@@ -94,6 +106,18 @@ export default {
         "password": process.env.DB_PASSWORD,
         "database": process.env.VESTING_DB_DATABASE,
         "host": process.env.VESTING_DB_HOST,
+        "dialect": "mssql",
+        "dialectOptions": {
+          useUTC: true
+        },
+        "timezone": "US/Chicago",
+        "logging": false
+      },
+      "sureties": {
+        "username": process.env.DB_USERNAME,
+        "password": process.env.DB_PASSWORD,
+        "database": process.env.SURETIES_DB_DATABASE,
+        "host": process.env.SURETIES_DB_HOST,
         "dialect": "mssql",
         "dialectOptions": {
           useUTC: true

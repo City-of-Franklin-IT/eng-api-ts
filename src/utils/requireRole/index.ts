@@ -7,12 +7,14 @@ type AppTypes =
   | "cip"
   | "stormwater"
   | "vesting"
+  | "sureties"
   | "traffic-calming"
 
 const writeRoles: Record<AppTypes, string[]> = {
   "cip": ["cip.write"],
   "stormwater": ["stormwater.write"],
   "vesting": ["vesting.write"],
+  "sureties": ["sureties.write"],
   "traffic-calming": ["traffic-calming.write"]
 }
 
