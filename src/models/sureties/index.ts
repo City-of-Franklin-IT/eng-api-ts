@@ -83,3 +83,4 @@ export const ContactEmail = db.ContactEmail
 export const ContactPhone = db.ContactPhone
 export const BondContact = db.BondContact
 export const BondHistory = db.BondHistory
+export const sequelize = db.sequelize

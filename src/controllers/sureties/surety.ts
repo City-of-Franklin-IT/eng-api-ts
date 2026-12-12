@@ -1,11 +1,13 @@
 import asyncHandler from '@middleware/async'
 import { ErrorResponse } from '@utils/errorResponse'
 import editorTracking from '@utils/editorTracking'
-import { Surety, SuretyType } from '@models/sureties'
+import { Bond, Surety, SuretyType, sequelize } from '@models/sureties'
+import { likeContains, queryString } from './utils'
 
 // Types
 import { Request, Response, NextFunction } from 'express'
-import { Model } from 'sequelize'
+import { Model, Op } from 'sequelize'
+import { WhereOptions } from 'sequelize'
 import { ControllerResponse } from '@controllers/types'
 import * as Types from '@models/sureties/types'
 
@@ -13,11 +15,19 @@ const excludeEditorFields = ['createdBy', 'updatedBy', 'createdAt', 'updatedAt']
 
 //@desc    Get suretys
 //@route   GET /api/v2/sureties/surety
+//@query   suretyType: uuid
+//@query   search: matched against instrument #
 //@access  Private
 export const getSureties = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.SuretyInterface[] }>, next: NextFunction) => {
-  const where: Record<string, string> = {}
+  const and: WhereOptions[] = []
 
-  if(req.query.suretyType) where.suretyType = req.query.suretyType as string
+  const suretyType = queryString(req.query.suretyType)
+  if(suretyType) and.push({ suretyType })
+
+  const search = queryString(req.query.search)
+  if(search) and.push({ instrumentNumber: { [Op.like]: likeContains(search) } })
+
+  const where: WhereOptions = { [Op.and]: and }
 
   const records = await Surety.findAll({
     where,
@@ -113,6 +123,12 @@ export const updateSurety = asyncHandler(async (req: Request<{ uuid: string }, {
 //@route   DELETE /api/v2/sureties/surety/:uuid
 //@access  Private
 export const deleteSurety = asyncHandler(async (req: Request<{ uuid: string }>, res: Response<ControllerResponse>, next: NextFunction) => {
+  const bonds = await Bond.count({ where: { surety: req.params.uuid } })
+
+  if(bonds > 0) {
+    return next(new ErrorResponse(`Surety backs ${ bonds } bond${ bonds === 1 ? '' : 's' }. Move or remove ${ bonds === 1 ? 'it' : 'them' } first`, 409))
+  }
+
   const result = await Surety.destroy({
     where: {
       uuid: req.params.uuid
@@ -126,5 +142,52 @@ export const deleteSurety = asyncHandler(async (req: Request<{ uuid: string }>, 
   res.status(200).json({
     success: true,
     msg: 'Surety Deleted'
+  })
+})
+
+//@desc    Set the bonds a surety backs
+//@route   PUT /api/v2/sureties/surety/:uuid/bonds
+//@body    { bonds: string[] } - bond uuids. Listed bonds move to this surety; bonds
+//@body    currently on this surety that are not listed are left without a surety.
+//@access  Private
+export const setSuretyBonds = asyncHandler(async (req: Request<{ uuid: string }, {}, { bonds: unknown }>, res: Response<ControllerResponse & { data: { attached: number, detached: number } }>, next: NextFunction) => {
+  const { bonds } = req.body
+
+  if(!Array.isArray(bonds) || !bonds.every(b => typeof b === 'string')) {
+    return next(new ErrorResponse('bonds must be an array of bond uuids', 400))
+  }
+
+  const surety = await Surety.findOne({ where: { uuid: req.params.uuid }, attributes: ['uuid'] })
+
+  if(!surety) {
+    return next(new ErrorResponse(`Unable to return surety by uuid ${ req.params.uuid }`, 404))
+  }
+
+  const uuids = [...new Set(bonds as string[])]
+  const { updatedBy } = editorTracking(req)
+
+  const data = await sequelize.transaction(async transaction => {
+    const found = await Bond.count({ where: { uuid: { [Op.in]: uuids } }, transaction })
+
+    if(found !== uuids.length) {
+      throw new ErrorResponse('One or more bonds were not found', 400)
+    }
+
+    const [detached] = await Bond.update(
+      { surety: null, updatedBy },
+      { where: { surety: req.params.uuid, ...(uuids.length ? { uuid: { [Op.notIn]: uuids } } : {}) }, transaction }
+    )
+
+    const [attached] = uuids.length ?
+      await Bond.update({ surety: req.params.uuid, updatedBy }, { where: { uuid: { [Op.in]: uuids } }, transaction }) :
+      [0]
+
+    return { attached, detached }
+  })
+
+  res.status(200).json({
+    success: true,
+    msg: 'Surety Bonds Updated',
+    data
   })
 })

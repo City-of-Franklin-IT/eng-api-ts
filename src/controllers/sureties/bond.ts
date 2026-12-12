@@ -1,29 +1,67 @@
 import asyncHandler from '@middleware/async'
 import { ErrorResponse } from '@utils/errorResponse'
 import editorTracking from '@utils/editorTracking'
-import { Bond, BondClass, BondContact, BondHistory, BondType, Contact, ContactEmail, ContactPhone, ImprovementType, Meeting, Project, Subdivision, Surety, SuretyType } from '@models/sureties'
+import { Bond, BondClass, BondContact, BondHistory, BondType, Contact, ContactEmail, ContactPhone, ImprovementType, Meeting, Project, Subdivision, Surety, SuretyType, sequelize } from '@models/sureties'
+import { bondSearchWhere, isDateOnly, queryString } from './utils'
 
 // Types
 import { Request, Response, NextFunction } from 'express'
-import { Model } from 'sequelize'
+import { Model, Op } from 'sequelize'
+import { WhereOptions } from 'sequelize'
 import { ControllerResponse } from '@controllers/types'
 import * as Types from '@models/sureties/types'
 
 const excludeEditorFields = ['createdBy', 'updatedBy', 'createdAt', 'updatedAt']
 
+// A bond's project must belong to the bond's subdivision
+const checkProject = async (subdivision: string | undefined, project: string | null | undefined) => {
+  if(!project) return null
+
+  const record = await Project.findOne({ where: { uuid: project }, attributes: ['subdivision'] }) as (Model<Types.ProjectInterface> & Types.ProjectInterface) | null
+
+  if(!record) return 'Project not found'
+  if(record.subdivision !== subdivision) return 'Project does not belong to the selected subdivision'
+
+  return null
+}
+
 //@desc    Get bonds
 //@route   GET /api/v2/sureties/bond
+//@query   subdivision, project, bondType, bondClass, improvementType, meeting: uuid
+//@query   surety: uuid, or "none" for bonds without a surety
+//@query   search: words matched against improvement, legal description, action required,
+//@query           subdivision name, project #, surety instrument #
+//@query   expiresBefore: YYYY-MM-DD, bonds expiring on or before this date
+//@query   actionRequired: "true" for bonds with an action required note
 //@access  Private
 export const getBonds = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.BondInterface[] }>, next: NextFunction) => {
-  const where: Record<string, string> = {}
+  const and: WhereOptions[] = []
 
-  if(req.query.subdivision) where.subdivision = req.query.subdivision as string
-  if(req.query.project) where.project = req.query.project as string
-  if(req.query.bondType) where.bondType = req.query.bondType as string
-  if(req.query.bondClass) where.bondClass = req.query.bondClass as string
-  if(req.query.improvementType) where.improvementType = req.query.improvementType as string
-  if(req.query.surety) where.surety = req.query.surety as string
-  if(req.query.meeting) where.meeting = req.query.meeting as string
+  for(const key of ['subdivision', 'project', 'bondType', 'bondClass', 'improvementType', 'meeting'] as const) {
+    const value = queryString(req.query[key])
+    if(value) and.push({ [key]: value })
+  }
+
+  const surety = queryString(req.query.surety)
+  if(surety === 'none') and.push({ surety: null })
+  else if(surety) and.push({ surety })
+
+  const expiresBefore = queryString(req.query.expiresBefore)
+  if(expiresBefore !== undefined) {
+    if(!isDateOnly(expiresBefore)) {
+      return next(new ErrorResponse('expiresBefore must be YYYY-MM-DD', 400))
+    }
+    and.push({ expirationDate: { [Op.lte]: expiresBefore } })
+  }
+
+  if(queryString(req.query.actionRequired) === 'true') {
+    and.push({ actionRequired: { [Op.and]: [{ [Op.ne]: null }, { [Op.ne]: '' }] } })
+  }
+
+  const search = queryString(req.query.search)
+  if(search) and.push(...bondSearchWhere(search))
+
+  const where: WhereOptions = { [Op.and]: and }
 
   const records = await Bond.findAll({
     where,
@@ -87,6 +125,11 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
   }
 
+  const projectError = await checkProject(subdivision, project)
+  if(projectError) {
+    return next(new ErrorResponse(projectError, 400))
+  }
+
 
   const record = await Bond.create({
     subdivision,
@@ -124,6 +167,11 @@ export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {},
 
   if(originalAmount != null && currentAmount != null && currentAmount > originalAmount) {
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
+  }
+
+  const projectError = await checkProject(subdivision, project)
+  if(projectError) {
+    return next(new ErrorResponse(projectError, 400))
   }
 
 
@@ -172,10 +220,12 @@ export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {},
 //@route   DELETE /api/v2/sureties/bond/:uuid
 //@access  Private
 export const deleteBond = asyncHandler(async (req: Request<{ uuid: string }>, res: Response<ControllerResponse>, next: NextFunction) => {
-  const result = await Bond.destroy({
-    where: {
-      uuid: req.params.uuid
-    }
+  // History and contact links belong to the bond, so they go with it
+  const result = await sequelize.transaction(async transaction => {
+    await BondHistory.destroy({ where: { bond: req.params.uuid }, transaction })
+    await BondContact.destroy({ where: { bond: req.params.uuid }, transaction })
+
+    return Bond.destroy({ where: { uuid: req.params.uuid }, transaction })
   })
 
   if(result === 0) {

@@ -1,7 +1,7 @@
 import asyncHandler from '@middleware/async'
 import { ErrorResponse } from '@utils/errorResponse'
 import editorTracking from '@utils/editorTracking'
-import { Project, Subdivision } from '@models/sureties'
+import { Bond, Project, Subdivision } from '@models/sureties'
 
 // Types
 import { Request, Response, NextFunction } from 'express'
@@ -113,6 +113,12 @@ export const updateProject = asyncHandler(async (req: Request<{ uuid: string }, 
 //@route   DELETE /api/v2/sureties/project/:uuid
 //@access  Private
 export const deleteProject = asyncHandler(async (req: Request<{ uuid: string }>, res: Response<ControllerResponse>, next: NextFunction) => {
+  const bond = await Bond.count({ where: { project: req.params.uuid } })
+
+  if(bond > 0) {
+    return next(new ErrorResponse(`Project has ${ bond } bond${ bond === 1 ? '' : 's' }. Move or remove ${ bond === 1 ? 'it' : 'them' } first`, 409))
+  }
+
   const result = await Project.destroy({
     where: {
       uuid: req.params.uuid
