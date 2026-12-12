@@ -17,7 +17,7 @@ const excludeEditorFields = ['createdBy', 'updatedBy', 'createdAt', 'updatedAt']
 export const getSureties = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.SuretyInterface[] }>, next: NextFunction) => {
   const where: Record<string, string> = {}
 
-  if(typeof req.query.suretyType === 'string') where.suretyType = req.query.suretyType
+  if(req.query.suretyType) where.suretyType = req.query.suretyType as string
 
   const records = await Surety.findAll({
     where,

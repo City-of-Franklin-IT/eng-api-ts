@@ -15,7 +15,7 @@ import * as Types from '@models/sureties/types'
 export const getContactPhones = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.ContactPhoneInterface[] }>, next: NextFunction) => {
   const where: Record<string, string> = {}
 
-  if(typeof req.query.contact === 'string') where.contact = req.query.contact
+  if(req.query.contact) where.contact = req.query.contact as string
 
   const records = await ContactPhone.findAll({
     where,

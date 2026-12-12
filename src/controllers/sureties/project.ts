@@ -17,7 +17,7 @@ const excludeEditorFields = ['createdBy', 'updatedBy', 'createdAt', 'updatedAt']
 export const getProjects = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.ProjectInterface[] }>, next: NextFunction) => {
   const where: Record<string, string> = {}
 
-  if(typeof req.query.subdivision === 'string') where.subdivision = req.query.subdivision
+  if(req.query.subdivision) where.subdivision = req.query.subdivision as string
 
   const records = await Project.findAll({
     where,

@@ -17,8 +17,8 @@ const excludeEditorFields = ['createdBy', 'updatedBy', 'createdAt', 'updatedAt']
 export const getBondContacts = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.BondContactInterface[] }>, next: NextFunction) => {
   const where: Record<string, string> = {}
 
-  if(typeof req.query.bond === 'string') where.bond = req.query.bond
-  if(typeof req.query.contact === 'string') where.contact = req.query.contact
+  if(req.query.bond) where.bond = req.query.bond as string
+  if(req.query.contact) where.contact = req.query.contact as string
 
   const records = await BondContact.findAll({
     where,

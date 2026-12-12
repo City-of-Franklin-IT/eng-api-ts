@@ -17,13 +17,13 @@ const excludeEditorFields = ['createdBy', 'updatedBy', 'createdAt', 'updatedAt']
 export const getBonds = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.BondInterface[] }>, next: NextFunction) => {
   const where: Record<string, string> = {}
 
-  if(typeof req.query.subdivision === 'string') where.subdivision = req.query.subdivision
-  if(typeof req.query.project === 'string') where.project = req.query.project
-  if(typeof req.query.bondType === 'string') where.bondType = req.query.bondType
-  if(typeof req.query.bondClass === 'string') where.bondClass = req.query.bondClass
-  if(typeof req.query.improvementType === 'string') where.improvementType = req.query.improvementType
-  if(typeof req.query.surety === 'string') where.surety = req.query.surety
-  if(typeof req.query.meeting === 'string') where.meeting = req.query.meeting
+  if(req.query.subdivision) where.subdivision = req.query.subdivision as string
+  if(req.query.project) where.project = req.query.project as string
+  if(req.query.bondType) where.bondType = req.query.bondType as string
+  if(req.query.bondClass) where.bondClass = req.query.bondClass as string
+  if(req.query.improvementType) where.improvementType = req.query.improvementType as string
+  if(req.query.surety) where.surety = req.query.surety as string
+  if(req.query.meeting) where.meeting = req.query.meeting as string
 
   const records = await Bond.findAll({
     where,
@@ -83,7 +83,7 @@ export const getBond = asyncHandler(async (req: Request<{ uuid: string }>, res: 
 export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCreationAttributes>, res: Response<ControllerResponse & { data: Types.BondInterface }>, next: NextFunction) => {
   const { subdivision, project, bondType, bondClass, legalDescription, improvement, improvementType, dateEstablished, originalAmount, currentAmount, expirationDate, surety, autoRenewal, lcDate, meeting, actionRequired, isPaperless } = req.body
 
-  if(typeof originalAmount === 'number' && typeof currentAmount === 'number' && currentAmount > originalAmount) {
+  if(originalAmount != null && currentAmount != null && currentAmount > originalAmount) {
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
   }
 
@@ -122,7 +122,7 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
 export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {}, Types.BondCreationAttributes>, res: Response<ControllerResponse & { data: Types.BondInterface }>, next: NextFunction) => {
   const { subdivision, project, bondType, bondClass, legalDescription, improvement, improvementType, dateEstablished, originalAmount, currentAmount, expirationDate, surety, autoRenewal, lcDate, meeting, actionRequired, isPaperless } = req.body
 
-  if(typeof originalAmount === 'number' && typeof currentAmount === 'number' && currentAmount > originalAmount) {
+  if(originalAmount != null && currentAmount != null && currentAmount > originalAmount) {
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
   }
 

@@ -15,7 +15,7 @@ import * as Types from '@models/sureties/types'
 export const getBondHistory = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.BondHistoryInterface[] }>, next: NextFunction) => {
   const where: Record<string, string> = {}
 
-  if(typeof req.query.bond === 'string') where.bond = req.query.bond
+  if(req.query.bond) where.bond = req.query.bond as string
 
   const records = await BondHistory.findAll({
     where,
