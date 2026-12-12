@@ -2,7 +2,8 @@ import asyncHandler from '@middleware/async'
 import { ErrorResponse } from '@utils/errorResponse'
 import editorTracking from '@utils/editorTracking'
 import { Bond, Surety, SuretyType, sequelize } from '@models/sureties'
-import { likeContains, queryString } from './utils'
+import { likeContains, paginationMeta, parsePagination, queryString } from './utils'
+import type { PaginationMeta } from './utils'
 
 // Types
 import { Request, Response, NextFunction } from 'express'
@@ -17,8 +18,15 @@ const excludeEditorFields = ['createdBy', 'updatedBy', 'createdAt', 'updatedAt']
 //@route   GET /api/v2/sureties/surety
 //@query   suretyType: uuid
 //@query   search: matched against instrument #
+//@query   page, limit: optional pagination (limit max 100). Without them, all sureties are
+//@query            returned and the response has no pagination key
 //@access  Private
-export const getSureties = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.SuretyInterface[] }>, next: NextFunction) => {
+export const getSureties = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.SuretyInterface[], pagination?: PaginationMeta }>, next: NextFunction) => {
+  const pagination = parsePagination(req.query)
+  if(pagination && 'error' in pagination) {
+    return next(new ErrorResponse(pagination.error, 400))
+  }
+
   const and: WhereOptions[] = []
 
   const suretyType = queryString(req.query.suretyType)
@@ -29,17 +37,19 @@ export const getSureties = asyncHandler(async (req: Request, res: Response<Contr
 
   const where: WhereOptions = { [Op.and]: and }
 
-  const records = await Surety.findAll({
+  const { rows: records, count } = await Surety.findAndCountAll({
     where,
     include: [
       { model: SuretyType, as: 'suretyTypeData', attributes: { exclude: excludeEditorFields } }
     ],
-    order: [['instrumentNumber', 'asc']]
-  }) as (Model<Types.SuretyInterface> & Types.SuretyInterface)[]
+    order: [['instrumentNumber', 'asc'], ['id', 'asc']],
+    ...(pagination ? { limit: pagination.limit, offset: pagination.offset } : {})
+  }) as unknown as { rows: (Model<Types.SuretyInterface> & Types.SuretyInterface)[], count: number }
 
   res.status(200).json({
     success: true,
-    data: records
+    data: records,
+    ...(pagination ? { pagination: paginationMeta(pagination, count) } : {})
   })
 })
 

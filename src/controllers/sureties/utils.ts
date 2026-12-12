@@ -36,3 +36,45 @@ export const bondSearchWhere = (search: string): WhereOptions[] =>
         ]
       }
     })
+
+const DEFAULT_LIMIT = 25
+const MAX_LIMIT = 100
+
+export interface Pagination {
+  page: number
+  limit: number
+  offset: number
+}
+
+export interface PaginationMeta {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+// Pagination is opt-in: returns null when neither page nor limit is sent so callers keep the
+// legacy full-array response. Returns an error message for invalid values; limit is clamped to MAX_LIMIT.
+export const parsePagination = (query: { page?: unknown, limit?: unknown }): Pagination | null | { error: string } => {
+  const rawPage = queryString(query.page as string | undefined)
+  const rawLimit = queryString(query.limit as string | undefined)
+
+  if(rawPage === undefined && rawLimit === undefined) return null
+
+  const page = rawPage === undefined ? 1 : Number(rawPage)
+  const limit = rawLimit === undefined ? DEFAULT_LIMIT : Number(rawLimit)
+
+  if(!Number.isInteger(page) || page < 1) return { error: 'page must be a positive integer' }
+  if(!Number.isInteger(limit) || limit < 1) return { error: 'limit must be a positive integer' }
+
+  const clamped = Math.min(limit, MAX_LIMIT)
+
+  return { page, limit: clamped, offset: (page - 1) * clamped }
+}
+
+export const paginationMeta = (pagination: Pagination, total: number): PaginationMeta => ({
+  page: pagination.page,
+  limit: pagination.limit,
+  total,
+  totalPages: Math.ceil(total / pagination.limit)
+})

@@ -2,13 +2,14 @@ import asyncHandler from '@middleware/async'
 import { ErrorResponse } from '@utils/errorResponse'
 import editorTracking from '@utils/editorTracking'
 import { Bond, BondClass, BondContact, BondHistory, BondType, Contact, ContactEmail, ContactPhone, ImprovementType, Meeting, Project, Subdivision, Surety, SuretyType } from '@models/sureties'
-import { bondSearchWhere, isDateOnly, queryString } from './utils'
+import { bondSearchWhere, isDateOnly, paginationMeta, parsePagination, queryString } from './utils'
 
 // Types
 import { Request, Response, NextFunction } from 'express'
 import { Model, Op } from 'sequelize'
 import { WhereOptions } from 'sequelize'
 import { ControllerResponse } from '@controllers/types'
+import { PaginationMeta } from './utils'
 import * as Types from '@models/sureties/types'
 
 const excludeEditorFields = ['createdBy', 'updatedBy', 'createdAt', 'updatedAt']
@@ -33,8 +34,15 @@ const checkProject = async (subdivision: string | undefined, project: string | n
 //@query           subdivision name, project #, surety instrument #
 //@query   expiresBefore: YYYY-MM-DD, bonds expiring on or before this date
 //@query   actionRequired: "true" for bonds with an action required note
+//@query   page, limit: optional pagination (limit max 100). Without them, all bonds are returned
+//@query            and the response has no pagination key
 //@access  Private
-export const getBonds = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.BondInterface[] }>, next: NextFunction) => {
+export const getBonds = asyncHandler(async (req: Request, res: Response<ControllerResponse & { data: Types.BondInterface[], pagination?: PaginationMeta }>, next: NextFunction) => {
+  const pagination = parsePagination(req.query)
+  if(pagination && 'error' in pagination) {
+    return next(new ErrorResponse(pagination.error, 400))
+  }
+
   const and: WhereOptions[] = []
 
   for(const key of ['subdivision', 'project', 'bondType', 'bondClass', 'improvementType', 'meeting'] as const) {
@@ -63,7 +71,7 @@ export const getBonds = asyncHandler(async (req: Request, res: Response<Controll
 
   const where: WhereOptions = { [Op.and]: and }
 
-  const records = await Bond.findAll({
+  const { rows: records, count } = await Bond.findAndCountAll({
     where,
     include: [
       { model: Subdivision, as: 'subdivisionData', attributes: { exclude: excludeEditorFields } },
@@ -74,12 +82,14 @@ export const getBonds = asyncHandler(async (req: Request, res: Response<Controll
       { model: Surety, as: 'suretyData', attributes: { exclude: excludeEditorFields }, include: [{ model: SuretyType, as: 'suretyTypeData', attributes: { exclude: excludeEditorFields } }] },
       { model: Meeting, as: 'meetingData', attributes: { exclude: excludeEditorFields } }
     ],
-    order: [['id', 'asc']]
-  }) as (Model<Types.BondInterface> & Types.BondInterface)[]
+    order: [['id', 'asc']],
+    ...(pagination ? { limit: pagination.limit, offset: pagination.offset } : {})
+  }) as unknown as { rows: (Model<Types.BondInterface> & Types.BondInterface)[], count: number }
 
   res.status(200).json({
     success: true,
-    data: records
+    data: records,
+    ...(pagination ? { pagination: paginationMeta(pagination, count) } : {})
   })
 })
 
