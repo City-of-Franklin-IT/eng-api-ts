@@ -1,11 +1,12 @@
 import asyncHandler from '@middleware/async'
 import { ErrorResponse } from '@utils/errorResponse'
 import editorTracking from '@utils/editorTracking'
-import { Bond, Project, Subdivision } from '@models/sureties'
+import { queryString } from './utils'
+import { Bond, BondContact, BondHistory, Project, Subdivision, sequelize } from '@models/sureties'
 
 // Types
 import { Request, Response, NextFunction } from 'express'
-import { Model } from 'sequelize'
+import { Model, Op } from 'sequelize'
 import { ControllerResponse } from '@controllers/types'
 import * as Types from '@models/sureties/types'
 
@@ -111,8 +112,42 @@ export const updateProject = asyncHandler(async (req: Request<{ uuid: string }, 
 
 //@desc    Delete project
 //@route   DELETE /api/v2/sureties/project/:uuid
+//@query   cascade: "true" to also delete the project's bonds (and, through DB cascades, their
+//@query            history and contact links) in one transaction. Without it, a project that
+//@query            still has bonds is refused with a 409.
 //@access  Private
-export const deleteProject = asyncHandler(async (req: Request<{ uuid: string }>, res: Response<ControllerResponse>, next: NextFunction) => {
+export const deleteProject = asyncHandler(async (req: Request<{ uuid: string }>, res: Response<ControllerResponse & { data?: { bonds: number, bondHistory: number, bondContacts: number } }>, next: NextFunction) => {
+  if(queryString(req.query.cascade) === 'true') {
+    // bondHistory and bondContact rows are removed by ON DELETE CASCADE when their bond is deleted
+    const data = await sequelize.transaction(async transaction => {
+      const project = await Project.findOne({ where: { uuid: req.params.uuid }, attributes: ['uuid'], transaction })
+
+      if(!project) {
+        throw new ErrorResponse(`Unable to delete project by uuid ${ req.params.uuid }`, 404)
+      }
+
+      const bonds = await Bond.findAll({ where: { project: req.params.uuid }, attributes: ['uuid'], transaction, raw: true }) as unknown as { uuid: string }[]
+      const uuids = bonds.map(b => b.uuid)
+
+      const bondHistory = uuids.length ? await BondHistory.count({ where: { bond: { [Op.in]: uuids } }, transaction }) : 0
+      const bondContacts = uuids.length ? await BondContact.count({ where: { bond: { [Op.in]: uuids } }, transaction }) : 0
+
+      if(uuids.length) {
+        await Bond.destroy({ where: { project: req.params.uuid }, transaction })
+      }
+
+      await Project.destroy({ where: { uuid: req.params.uuid }, transaction })
+
+      return { bonds: uuids.length, bondHistory, bondContacts }
+    })
+
+    return res.status(200).json({
+      success: true,
+      msg: 'Project and Bonds Deleted',
+      data
+    })
+  }
+
   const bond = await Bond.count({ where: { project: req.params.uuid } })
 
   if(bond > 0) {
