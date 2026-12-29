@@ -17,7 +17,6 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     declare dateEstablished: Date | string | null
     declare originalAmount: number | null
     declare currentAmount: number | null
-    declare expirationDate: Date | string | null
     declare surety: string | null
     declare autoRenewal: boolean | null
     declare lcDate: Date | string | null
@@ -97,13 +96,6 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
       get(this: any) {
         const value = this.getDataValue('currentAmount')
         return value === null || value === undefined ? null : parseFloat(value)
-      }
-    },
-    expirationDate: {
-      type: dataTypes.DATEONLY,
-      allowNull: true,
-      get(this: any) {
-        return handleDateOnly(this.getDataValue('expirationDate') as Date | string | null, 'YYYY-MM-DD')
       }
     },
     surety: {

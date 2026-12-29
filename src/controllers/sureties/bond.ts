@@ -2,7 +2,7 @@ import asyncHandler from '@middleware/async'
 import { ErrorResponse } from '@utils/errorResponse'
 import editorTracking from '@utils/editorTracking'
 import { Bond, BondClass, BondContact, BondHistory, BondType, Contact, ContactEmail, ContactPhone, ImprovementType, Meeting, Project, Subdivision, Surety, SuretyType } from '@models/sureties'
-import { bondSearchWhere, isDateOnly, paginationMeta, parsePagination, queryString } from './utils'
+import { bondSearchWhere, paginationMeta, parsePagination, queryString } from './utils'
 
 // Types
 import { Request, Response, NextFunction } from 'express'
@@ -32,7 +32,6 @@ const checkProject = async (subdivision: string | undefined, project: string | n
 //@query   surety: uuid, or "none" for bonds without a surety
 //@query   search: words matched against improvement, legal description, action required,
 //@query           subdivision name, project #, surety instrument #
-//@query   expiresBefore: YYYY-MM-DD, bonds expiring on or before this date
 //@query   actionRequired: "true" for bonds with an action required note
 //@query   page, limit: optional pagination (limit max 100). Without them, all bonds are returned
 //@query            and the response has no pagination key
@@ -53,14 +52,6 @@ export const getBonds = asyncHandler(async (req: Request, res: Response<Controll
   const surety = queryString(req.query.surety)
   if(surety === 'none') and.push({ surety: null })
   else if(surety) and.push({ surety })
-
-  const expiresBefore = queryString(req.query.expiresBefore)
-  if(expiresBefore !== undefined) {
-    if(!isDateOnly(expiresBefore)) {
-      return next(new ErrorResponse('expiresBefore must be YYYY-MM-DD', 400))
-    }
-    and.push({ expirationDate: { [Op.lte]: expiresBefore } })
-  }
 
   if(queryString(req.query.actionRequired) === 'true') {
     and.push({ actionRequired: { [Op.and]: [{ [Op.ne]: null }, { [Op.ne]: '' }] } })
@@ -129,7 +120,7 @@ export const getBond = asyncHandler(async (req: Request<{ uuid: string }>, res: 
 //@route   POST /api/v2/sureties/bond
 //@access  Private
 export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCreationAttributes>, res: Response<ControllerResponse & { data: Types.BondInterface }>, next: NextFunction) => {
-  const { subdivision, project, bondType, bondClass, legalDescription, improvement, improvementType, dateEstablished, originalAmount, currentAmount, expirationDate, surety, autoRenewal, lcDate, meeting, actionRequired, isPaperless } = req.body
+  const { subdivision, project, bondType, bondClass, legalDescription, improvement, improvementType, dateEstablished, originalAmount, currentAmount, surety, autoRenewal, lcDate, meeting, actionRequired, isPaperless } = req.body
 
   if(originalAmount != null && currentAmount != null && currentAmount > originalAmount) {
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
@@ -152,7 +143,6 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
     dateEstablished,
     originalAmount,
     currentAmount,
-    expirationDate,
     surety,
     autoRenewal,
     lcDate,
@@ -173,7 +163,7 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
 //@route   PUT /api/v2/sureties/bond/:uuid
 //@access  Private
 export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {}, Types.BondCreationAttributes>, res: Response<ControllerResponse & { data: Types.BondInterface }>, next: NextFunction) => {
-  const { subdivision, project, bondType, bondClass, legalDescription, improvement, improvementType, dateEstablished, originalAmount, currentAmount, expirationDate, surety, autoRenewal, lcDate, meeting, actionRequired, isPaperless } = req.body
+  const { subdivision, project, bondType, bondClass, legalDescription, improvement, improvementType, dateEstablished, originalAmount, currentAmount, surety, autoRenewal, lcDate, meeting, actionRequired, isPaperless } = req.body
 
   if(originalAmount != null && currentAmount != null && currentAmount > originalAmount) {
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
@@ -196,7 +186,6 @@ export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {},
     dateEstablished,
     originalAmount,
     currentAmount,
-    expirationDate,
     surety,
     autoRenewal,
     lcDate,

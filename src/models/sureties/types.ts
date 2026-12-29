@@ -69,7 +69,6 @@ export interface BondInterface extends BaseInterface {
   dateEstablished: Date | string | null
   originalAmount: number | null
   currentAmount: number | null
-  expirationDate: Date | string | null
   surety: string | null
   autoRenewal: boolean | null
   lcDate: Date | string | null
