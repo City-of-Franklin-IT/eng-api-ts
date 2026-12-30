@@ -19,6 +19,7 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     declare maintenanceOriginalAmount: number | null
     declare maintenanceCurrentAmount: number | null
     declare maintenanceDateEstablished: Date | string | null
+    declare maintenanceDateReleased: Date | string | null
     declare surety: string | null
     declare meeting: string | null
     declare actionRequired: string | null
@@ -115,6 +116,13 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
       allowNull: true,
       get(this: any) {
         return handleDateOnly(this.getDataValue('maintenanceDateEstablished') as Date | string | null, 'YYYY-MM-DD')
+      }
+    },
+    maintenanceDateReleased: {
+      type: dataTypes.DATEONLY,
+      allowNull: true,
+      get(this: any) {
+        return handleDateOnly(this.getDataValue('maintenanceDateReleased') as Date | string | null, 'YYYY-MM-DD')
       }
     },
     surety: {
