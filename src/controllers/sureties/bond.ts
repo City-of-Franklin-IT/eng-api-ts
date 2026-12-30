@@ -27,7 +27,7 @@ const checkProject = async (subdivision: string | undefined, project: string | n
 }
 
 // Maintenance fields (amounts and date established) belong only to Maintenance Agreement (MA) bonds.
-// An MA bond must have both maintenance amounts. Performance (PA) and Cash Contribution (CC) bonds must
+// An MA bond must have both maintenance amounts and a maintenance date established. Performance (PA) and Cash Contribution (CC) bonds must
 // have none of the maintenance fields. A bond with no class is not checked.
 const checkMaintenanceFields = async (bondClass: string | null | undefined, original: number | null | undefined, current: number | null | undefined, dateEstablished: Date | string | null | undefined) => {
   if(!bondClass) return null
@@ -40,7 +40,7 @@ const checkMaintenanceFields = async (bondClass: string | null | undefined, orig
   const hasCurrent = current != null
 
   if(record.code === 'MA') {
-    if(!hasOriginal || !hasCurrent) return 'Maintenance agreement bonds require both maintenance original and maintenance current amounts'
+    if(!hasOriginal || !hasCurrent || !dateEstablished) return 'Maintenance agreement bonds require maintenance original amount, maintenance current amount and maintenance date established'
   } else if(hasOriginal || hasCurrent || dateEstablished) {
     return 'Maintenance amounts and date established are only allowed on maintenance agreement bonds'
   }
