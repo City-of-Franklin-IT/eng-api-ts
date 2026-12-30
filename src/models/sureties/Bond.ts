@@ -16,6 +16,8 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     declare dateEstablished: Date | string | null
     declare originalAmount: number | null
     declare currentAmount: number | null
+    declare maintenanceOriginalAmount: number | null
+    declare maintenanceCurrentAmount: number | null
     declare surety: string | null
     declare meeting: string | null
     declare actionRequired: string | null
@@ -88,6 +90,22 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
       allowNull: true,
       get(this: any) {
         const value = this.getDataValue('currentAmount')
+        return value === null || value === undefined ? null : parseFloat(value)
+      }
+    },
+    maintenanceOriginalAmount: {
+      type: dataTypes.DECIMAL(12, 2),
+      allowNull: true,
+      get(this: any) {
+        const value = this.getDataValue('maintenanceOriginalAmount')
+        return value === null || value === undefined ? null : parseFloat(value)
+      }
+    },
+    maintenanceCurrentAmount: {
+      type: dataTypes.DECIMAL(12, 2),
+      allowNull: true,
+      get(this: any) {
+        const value = this.getDataValue('maintenanceCurrentAmount')
         return value === null || value === undefined ? null : parseFloat(value)
       }
     },

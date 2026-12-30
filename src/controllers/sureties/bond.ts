@@ -120,10 +120,14 @@ export const getBond = asyncHandler(async (req: Request<{ uuid: string }>, res: 
 //@route   POST /api/v2/sureties/bond
 //@access  Private
 export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCreationAttributes>, res: Response<ControllerResponse & { data: Types.BondInterface }>, next: NextFunction) => {
-  const { subdivision, project, bondType, bondClass, improvement, improvementType, dateEstablished, originalAmount, currentAmount, surety, meeting, actionRequired, isPaperless } = req.body
+  const { subdivision, project, bondType, bondClass, improvement, improvementType, dateEstablished, originalAmount, currentAmount, maintenanceOriginalAmount, maintenanceCurrentAmount, surety, meeting, actionRequired, isPaperless } = req.body
 
   if(originalAmount != null && currentAmount != null && currentAmount > originalAmount) {
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
+  }
+
+  if(maintenanceOriginalAmount != null && maintenanceCurrentAmount != null && maintenanceCurrentAmount > maintenanceOriginalAmount) {
+    return next(new ErrorResponse('Maintenance current amount cannot exceed maintenance original amount', 400))
   }
 
   const projectError = await checkProject(subdivision, project)
@@ -142,6 +146,8 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
     dateEstablished,
     originalAmount,
     currentAmount,
+    maintenanceOriginalAmount,
+    maintenanceCurrentAmount,
     surety,
     meeting,
     actionRequired,
@@ -160,10 +166,14 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
 //@route   PUT /api/v2/sureties/bond/:uuid
 //@access  Private
 export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {}, Types.BondCreationAttributes>, res: Response<ControllerResponse & { data: Types.BondInterface }>, next: NextFunction) => {
-  const { subdivision, project, bondType, bondClass, improvement, improvementType, dateEstablished, originalAmount, currentAmount, surety, meeting, actionRequired, isPaperless } = req.body
+  const { subdivision, project, bondType, bondClass, improvement, improvementType, dateEstablished, originalAmount, currentAmount, maintenanceOriginalAmount, maintenanceCurrentAmount, surety, meeting, actionRequired, isPaperless } = req.body
 
   if(originalAmount != null && currentAmount != null && currentAmount > originalAmount) {
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
+  }
+
+  if(maintenanceOriginalAmount != null && maintenanceCurrentAmount != null && maintenanceCurrentAmount > maintenanceOriginalAmount) {
+    return next(new ErrorResponse('Maintenance current amount cannot exceed maintenance original amount', 400))
   }
 
   const projectError = await checkProject(subdivision, project)
@@ -182,6 +192,8 @@ export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {},
     dateEstablished,
     originalAmount,
     currentAmount,
+    maintenanceOriginalAmount,
+    maintenanceCurrentAmount,
     surety,
     meeting,
     actionRequired,
