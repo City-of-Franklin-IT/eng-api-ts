@@ -9,7 +9,6 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
   class Meeting extends Model<MeetingInterface, MeetingCreationAttributes>{
     declare meetingDate: Date | string
     declare reminderDate: Date | string
-    declare name: string | null
     declare uuid: string
     declare createdBy: string
     declare createdAt: Date
@@ -39,10 +38,6 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
       get(this: any) {
         return handleDateOnly(this.getDataValue('reminderDate') as Date | string | null, 'YYYY-MM-DD')
       }
-    },
-    name: {
-      type: dataTypes.STRING,
-      allowNull: true
     },
     uuid: {
       type: dataTypes.UUID,

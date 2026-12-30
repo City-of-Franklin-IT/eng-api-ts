@@ -54,7 +54,6 @@ export interface ProjectCreationAttributes extends Omit<ProjectInterface, 'uuid'
 export interface MeetingInterface extends BaseInterface {
   meetingDate: Date | string
   reminderDate: Date | string
-  name: string | null
 }
 
 export interface MeetingCreationAttributes extends Omit<MeetingInterface, 'uuid' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>{}

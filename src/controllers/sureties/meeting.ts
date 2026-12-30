@@ -48,13 +48,12 @@ export const getMeeting = asyncHandler(async (req: Request<{ uuid: string }>, re
 //@route   POST /api/v2/sureties/meeting
 //@access  Private
 export const createMeeting = asyncHandler(async (req: Request<{}, {}, Types.MeetingCreationAttributes>, res: Response<ControllerResponse & { data: Types.MeetingInterface }>, next: NextFunction) => {
-  const { meetingDate, reminderDate, name } = req.body
+  const { meetingDate, reminderDate } = req.body
 
 
   const record = await Meeting.create({
     meetingDate,
     reminderDate,
-    name,
     ...editorTracking(req)
   }) as Model<Types.MeetingInterface> & Types.MeetingInterface
 
@@ -69,13 +68,12 @@ export const createMeeting = asyncHandler(async (req: Request<{}, {}, Types.Meet
 //@route   PUT /api/v2/sureties/meeting/:uuid
 //@access  Private
 export const updateMeeting = asyncHandler(async (req: Request<{ uuid: string }, {}, Types.MeetingCreationAttributes>, res: Response<ControllerResponse & { data: Types.MeetingInterface }>, next: NextFunction) => {
-  const { meetingDate, reminderDate, name } = req.body
+  const { meetingDate, reminderDate } = req.body
 
 
   const result = await Meeting.update({
     meetingDate,
     reminderDate,
-    name,
     ...editorTracking(req)
   }, {
     where: {
