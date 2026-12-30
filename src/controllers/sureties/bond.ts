@@ -26,6 +26,27 @@ const checkProject = async (subdivision: string | undefined, project: string | n
   return null
 }
 
+// Maintenance amounts belong only to Maintenance Agreement (MA) bonds, and an MA bond must have both.
+// Performance (PA) and Cash Contribution (CC) bonds must not have them. A bond with no class is not checked.
+const checkMaintenanceAmounts = async (bondClass: string | null | undefined, original: number | null | undefined, current: number | null | undefined) => {
+  if(!bondClass) return null
+
+  const record = await BondClass.findOne({ where: { uuid: bondClass }, attributes: ['code'] }) as (Model<Types.BondClassInterface> & Types.BondClassInterface) | null
+
+  if(!record) return 'Bond class not found'
+
+  const hasOriginal = original != null
+  const hasCurrent = current != null
+
+  if(record.code === 'MA') {
+    if(!hasOriginal || !hasCurrent) return 'Maintenance agreement bonds require both maintenance original and maintenance current amounts'
+  } else if(hasOriginal || hasCurrent) {
+    return 'Maintenance amounts are only allowed on maintenance agreement bonds'
+  }
+
+  return null
+}
+
 //@desc    Get bonds
 //@route   GET /api/v2/sureties/bond
 //@query   subdivision, project, bondType, bondClass, improvementType, meeting: uuid
@@ -130,6 +151,11 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
     return next(new ErrorResponse('Maintenance current amount cannot exceed maintenance original amount', 400))
   }
 
+  const maintenanceError = await checkMaintenanceAmounts(bondClass, maintenanceOriginalAmount, maintenanceCurrentAmount)
+  if(maintenanceError) {
+    return next(new ErrorResponse(maintenanceError, 400))
+  }
+
   const projectError = await checkProject(subdivision, project)
   if(projectError) {
     return next(new ErrorResponse(projectError, 400))
@@ -174,6 +200,11 @@ export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {},
 
   if(maintenanceOriginalAmount != null && maintenanceCurrentAmount != null && maintenanceCurrentAmount > maintenanceOriginalAmount) {
     return next(new ErrorResponse('Maintenance current amount cannot exceed maintenance original amount', 400))
+  }
+
+  const maintenanceError = await checkMaintenanceAmounts(bondClass, maintenanceOriginalAmount, maintenanceCurrentAmount)
+  if(maintenanceError) {
+    return next(new ErrorResponse(maintenanceError, 400))
   }
 
   const projectError = await checkProject(subdivision, project)
