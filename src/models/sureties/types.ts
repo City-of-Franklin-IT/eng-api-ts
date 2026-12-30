@@ -70,8 +70,6 @@ export interface BondInterface extends BaseInterface {
   originalAmount: number | null
   currentAmount: number | null
   surety: string | null
-  autoRenewal: boolean | null
-  lcDate: Date | string | null
   meeting: string | null
   actionRequired: string | null
   isPaperless: boolean

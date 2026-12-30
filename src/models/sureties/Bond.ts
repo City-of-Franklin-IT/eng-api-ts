@@ -18,8 +18,6 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     declare originalAmount: number | null
     declare currentAmount: number | null
     declare surety: string | null
-    declare autoRenewal: boolean | null
-    declare lcDate: Date | string | null
     declare meeting: string | null
     declare actionRequired: string | null
     declare isPaperless: boolean
@@ -101,21 +99,6 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     surety: {
       type: dataTypes.UUID,
       allowNull: true
-    },
-    autoRenewal: {
-      type: dataTypes.BOOLEAN,
-      allowNull: true,
-      get(this: any) {
-        const value = this.getDataValue('autoRenewal')
-        return value === null || value === undefined ? null : !!value
-      }
-    },
-    lcDate: {
-      type: dataTypes.DATEONLY,
-      allowNull: true,
-      get(this: any) {
-        return handleDateOnly(this.getDataValue('lcDate') as Date | string | null, 'YYYY-MM-DD')
-      }
     },
     meeting: {
       type: dataTypes.UUID,
