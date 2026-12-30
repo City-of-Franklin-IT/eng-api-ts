@@ -11,7 +11,6 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     declare project: string | null
     declare bondType: string | null
     declare bondClass: string | null
-    declare legalDescription: string | null
     declare improvement: string | null
     declare improvementType: string | null
     declare dateEstablished: Date | string | null
@@ -59,10 +58,6 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     },
     bondClass: {
       type: dataTypes.UUID,
-      allowNull: true
-    },
-    legalDescription: {
-      type: dataTypes.STRING,
       allowNull: true
     },
     improvement: {

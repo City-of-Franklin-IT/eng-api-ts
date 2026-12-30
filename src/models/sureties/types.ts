@@ -46,6 +46,7 @@ export interface SubdivisionCreationAttributes extends Omit<SubdivisionInterface
 export interface ProjectInterface extends BaseInterface {
   projectNo: number
   subdivision: string
+  legalDescription: string | null
 }
 
 export interface ProjectCreationAttributes extends Omit<ProjectInterface, 'uuid' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>{}
@@ -63,7 +64,6 @@ export interface BondInterface extends BaseInterface {
   project: string | null
   bondType: string | null
   bondClass: string | null
-  legalDescription: string | null
   improvement: string | null
   improvementType: string | null
   dateEstablished: Date | string | null

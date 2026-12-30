@@ -8,6 +8,7 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
   class Project extends Model<ProjectInterface, ProjectCreationAttributes>{
     declare projectNo: number
     declare subdivision: string
+    declare legalDescription: string | null
     declare uuid: string
     declare createdBy: string
     declare createdAt: Date
@@ -32,6 +33,10 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     subdivision: {
       type: dataTypes.UUID,
       allowNull: false
+    },
+    legalDescription: {
+      type: dataTypes.STRING,
+      allowNull: true
     },
     uuid: {
       type: dataTypes.UUID,

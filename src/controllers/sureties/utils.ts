@@ -28,7 +28,7 @@ export const bondSearchWhere = (search: string): WhereOptions[] =>
       return {
         [Op.or]: [
           { improvement: like },
-          { legalDescription: like },
+          { '$projectData.legalDescription$': like },
           { actionRequired: like },
           { '$subdivisionData.name$': like },
           { '$suretyData.instrumentNumber$': like },

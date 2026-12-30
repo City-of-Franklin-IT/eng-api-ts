@@ -61,12 +61,12 @@ export const getProject = asyncHandler(async (req: Request<{ uuid: string }>, re
 //@route   POST /api/v2/sureties/project
 //@access  Private
 export const createProject = asyncHandler(async (req: Request<{}, {}, Types.ProjectCreationAttributes>, res: Response<ControllerResponse & { data: Types.ProjectInterface }>, next: NextFunction) => {
-  const { projectNo, subdivision } = req.body
-
+  const { projectNo, subdivision, legalDescription } = req.body
 
   const record = await Project.create({
     projectNo,
     subdivision,
+    legalDescription,
     ...editorTracking(req)
   }) as Model<Types.ProjectInterface> & Types.ProjectInterface
 
@@ -81,12 +81,12 @@ export const createProject = asyncHandler(async (req: Request<{}, {}, Types.Proj
 //@route   PUT /api/v2/sureties/project/:uuid
 //@access  Private
 export const updateProject = asyncHandler(async (req: Request<{ uuid: string }, {}, Types.ProjectCreationAttributes>, res: Response<ControllerResponse & { data: Types.ProjectInterface }>, next: NextFunction) => {
-  const { projectNo, subdivision } = req.body
-
+  const { projectNo, subdivision, legalDescription } = req.body
 
   const result = await Project.update({
     projectNo,
     subdivision,
+    legalDescription,
     ...editorTracking(req)
   }, {
     where: {
