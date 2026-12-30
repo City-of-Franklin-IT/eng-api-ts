@@ -70,6 +70,7 @@ export interface BondInterface extends BaseInterface {
   currentAmount: number | null
   maintenanceOriginalAmount: number | null
   maintenanceCurrentAmount: number | null
+  maintenanceDateEstablished: Date | string | null
   surety: string | null
   meeting: string | null
   actionRequired: string | null

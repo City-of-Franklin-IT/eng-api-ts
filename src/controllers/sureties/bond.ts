@@ -26,9 +26,10 @@ const checkProject = async (subdivision: string | undefined, project: string | n
   return null
 }
 
-// Maintenance amounts belong only to Maintenance Agreement (MA) bonds, and an MA bond must have both.
-// Performance (PA) and Cash Contribution (CC) bonds must not have them. A bond with no class is not checked.
-const checkMaintenanceAmounts = async (bondClass: string | null | undefined, original: number | null | undefined, current: number | null | undefined) => {
+// Maintenance fields (amounts and date established) belong only to Maintenance Agreement (MA) bonds.
+// An MA bond must have both maintenance amounts. Performance (PA) and Cash Contribution (CC) bonds must
+// have none of the maintenance fields. A bond with no class is not checked.
+const checkMaintenanceFields = async (bondClass: string | null | undefined, original: number | null | undefined, current: number | null | undefined, dateEstablished: Date | string | null | undefined) => {
   if(!bondClass) return null
 
   const record = await BondClass.findOne({ where: { uuid: bondClass }, attributes: ['code'] }) as (Model<Types.BondClassInterface> & Types.BondClassInterface) | null
@@ -40,8 +41,8 @@ const checkMaintenanceAmounts = async (bondClass: string | null | undefined, ori
 
   if(record.code === 'MA') {
     if(!hasOriginal || !hasCurrent) return 'Maintenance agreement bonds require both maintenance original and maintenance current amounts'
-  } else if(hasOriginal || hasCurrent) {
-    return 'Maintenance amounts are only allowed on maintenance agreement bonds'
+  } else if(hasOriginal || hasCurrent || dateEstablished) {
+    return 'Maintenance amounts and date established are only allowed on maintenance agreement bonds'
   }
 
   return null
@@ -141,7 +142,7 @@ export const getBond = asyncHandler(async (req: Request<{ uuid: string }>, res: 
 //@route   POST /api/v2/sureties/bond
 //@access  Private
 export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCreationAttributes>, res: Response<ControllerResponse & { data: Types.BondInterface }>, next: NextFunction) => {
-  const { subdivision, project, bondType, bondClass, improvement, improvementType, dateEstablished, originalAmount, currentAmount, maintenanceOriginalAmount, maintenanceCurrentAmount, surety, meeting, actionRequired, isPaperless } = req.body
+  const { subdivision, project, bondType, bondClass, improvement, improvementType, dateEstablished, originalAmount, currentAmount, maintenanceOriginalAmount, maintenanceCurrentAmount, maintenanceDateEstablished, surety, meeting, actionRequired, isPaperless } = req.body
 
   if(originalAmount != null && currentAmount != null && currentAmount > originalAmount) {
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
@@ -151,7 +152,7 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
     return next(new ErrorResponse('Maintenance current amount cannot exceed maintenance original amount', 400))
   }
 
-  const maintenanceError = await checkMaintenanceAmounts(bondClass, maintenanceOriginalAmount, maintenanceCurrentAmount)
+  const maintenanceError = await checkMaintenanceFields(bondClass, maintenanceOriginalAmount, maintenanceCurrentAmount, maintenanceDateEstablished)
   if(maintenanceError) {
     return next(new ErrorResponse(maintenanceError, 400))
   }
@@ -174,6 +175,7 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
     currentAmount,
     maintenanceOriginalAmount,
     maintenanceCurrentAmount,
+    maintenanceDateEstablished,
     surety,
     meeting,
     actionRequired,
@@ -192,7 +194,7 @@ export const createBond = asyncHandler(async (req: Request<{}, {}, Types.BondCre
 //@route   PUT /api/v2/sureties/bond/:uuid
 //@access  Private
 export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {}, Types.BondCreationAttributes>, res: Response<ControllerResponse & { data: Types.BondInterface }>, next: NextFunction) => {
-  const { subdivision, project, bondType, bondClass, improvement, improvementType, dateEstablished, originalAmount, currentAmount, maintenanceOriginalAmount, maintenanceCurrentAmount, surety, meeting, actionRequired, isPaperless } = req.body
+  const { subdivision, project, bondType, bondClass, improvement, improvementType, dateEstablished, originalAmount, currentAmount, maintenanceOriginalAmount, maintenanceCurrentAmount, maintenanceDateEstablished, surety, meeting, actionRequired, isPaperless } = req.body
 
   if(originalAmount != null && currentAmount != null && currentAmount > originalAmount) {
     return next(new ErrorResponse('Current amount cannot exceed original amount', 400))
@@ -202,7 +204,7 @@ export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {},
     return next(new ErrorResponse('Maintenance current amount cannot exceed maintenance original amount', 400))
   }
 
-  const maintenanceError = await checkMaintenanceAmounts(bondClass, maintenanceOriginalAmount, maintenanceCurrentAmount)
+  const maintenanceError = await checkMaintenanceFields(bondClass, maintenanceOriginalAmount, maintenanceCurrentAmount, maintenanceDateEstablished)
   if(maintenanceError) {
     return next(new ErrorResponse(maintenanceError, 400))
   }
@@ -225,6 +227,7 @@ export const updateBond = asyncHandler(async (req: Request<{ uuid: string }, {},
     currentAmount,
     maintenanceOriginalAmount,
     maintenanceCurrentAmount,
+    maintenanceDateEstablished,
     surety,
     meeting,
     actionRequired,
