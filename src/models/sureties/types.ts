@@ -47,9 +47,13 @@ export interface ProjectInterface extends BaseInterface {
   projectNo: number
   subdivision: string
   legalDescription: string | null
+  geocivixProjectId: number | null
+  longitude: number | null
+  latitude: number | null
 }
 
-export interface ProjectCreationAttributes extends Omit<ProjectInterface, 'uuid' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>{}
+// geocivixProjectId, longitude and latitude are written only by the geocivix-sync job
+export interface ProjectCreationAttributes extends Omit<ProjectInterface, 'uuid' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy' | 'geocivixProjectId' | 'longitude' | 'latitude'>{}
 
 export interface MeetingInterface extends BaseInterface {
   meetingDate: Date | string

@@ -9,6 +9,9 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     declare projectNo: number
     declare subdivision: string
     declare legalDescription: string | null
+    declare geocivixProjectId: number | null
+    declare longitude: number | null
+    declare latitude: number | null
     declare uuid: string
     declare createdBy: string
     declare createdAt: Date
@@ -37,6 +40,27 @@ export default (sequelize: Sequelize, dataTypes: typeof DataTypes) => {
     legalDescription: {
       type: dataTypes.STRING,
       allowNull: true
+    },
+    // Set by the geocivix-sync job (scripts/geocivix-sync); read-only through the API
+    geocivixProjectId: {
+      type: dataTypes.INTEGER,
+      allowNull: true
+    },
+    longitude: {
+      type: dataTypes.DECIMAL(9, 6),
+      allowNull: true,
+      get(this: any) {
+        const value = this.getDataValue('longitude')
+        return value === null || value === undefined ? null : parseFloat(value)
+      }
+    },
+    latitude: {
+      type: dataTypes.DECIMAL(9, 6),
+      allowNull: true,
+      get(this: any) {
+        const value = this.getDataValue('latitude')
+        return value === null || value === undefined ? null : parseFloat(value)
+      }
     },
     uuid: {
       type: dataTypes.UUID,

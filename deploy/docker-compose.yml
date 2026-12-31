@@ -95,3 +95,18 @@ services:
       - "127.0.0.1:${VESTING_MCP_PORT}:${VESTING_MCP_PORT}"
     user: "1001:1001"
     container_name: vesting-mcp
+
+  geocivix-sync:
+    # Daily job: links sureties projects to Geocivix (see scripts/geocivix-sync). Image is built from scripts/geocivix-sync.
+    image: ghcr.io/city-of-franklin-it/geocivix-sync:1.0.0
+    restart: unless-stopped
+    environment:
+      - SURETIES_DB_HOST=${SURETIES_DB_HOST}
+      - SURETIES_DB_DATABASE=${SURETIES_DB_DATABASE}
+
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+
+      - SYNC_INTERVAL_HOURS=${GEOCIVIX_SYNC_INTERVAL_HOURS:-24}
+    user: "1001:1001"
+    container_name: geocivix-sync
