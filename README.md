@@ -94,6 +94,16 @@ INFOR_DB_DATABASE=Infor
 ENTRA_URL=https://your-tenant.microsoftonline.com/validate
 ```
 
+## Expirations & Renewals
+
+Credentials and certificates that expire. Never record secret values here, only where to renew them. Keep calendar reminders in sync with this table.
+
+| Credential | Used by | Expires | Where to renew | Owner |
+|------------|---------|---------|----------------|-------|
+| `ANTHROPIC_API_KEY` | Stormwater and vesting MCP agent loops (`mcp/*/utils/agentLoop.ts`) | 2027-09-21 | Claude Console | Andrew Southern |
+| `STORMWATER_MCP_API_KEY` | `X-MCP-Key` gate on the stormwater MCP endpoint (`mcp/stormwater/middleware/mcpKey.ts`) | 2027-09-21 (rotation date, no real expiry) | Generate a new random value, update the server env and restart `stormwater-mcp`, then update every MCP client's `X-MCP-Key` header | Andrew Southern |
+| `VESTING_MCP_API_KEY` | `X-MCP-Key` gate on the vesting MCP endpoint (`mcp/vesting/middleware/mcpKey.ts`) | 2027-09-21 (rotation date, no real expiry) | Generate a new random value, update the server env and restart `vesting-mcp`, then update every MCP client's `X-MCP-Key` header | Andrew Southern |
+
 ## Usage
 
 ### Development Mode
