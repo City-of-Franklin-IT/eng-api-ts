@@ -136,7 +136,10 @@ export const getBond = asyncHandler(async (req: Request<{ uuid: string }>, res: 
       { model: BondHistory, as: 'BondHistories', attributes: { exclude: excludeEditorFields } },
       { model: BondContact, as: 'BondContacts', attributes: { exclude: excludeEditorFields }, include: [{ model: Contact, as: 'contactData', attributes: { exclude: excludeEditorFields }, include: [{ model: ContactEmail, as: 'Emails', attributes: { exclude: excludeEditorFields } }, { model: ContactPhone, as: 'Phones', attributes: { exclude: excludeEditorFields } }] }] }
     ],
-    order: [[{ model: BondHistory, as: 'BondHistories' }, 'sequence', 'asc']]
+    order: [
+      [{ model: BondHistory, as: 'BondHistories' }, 'entryDate', 'asc'],
+      [{ model: BondHistory, as: 'BondHistories' }, 'sequence', 'asc']
+    ]
   }) as Model<Types.BondInterface> & Types.BondInterface
 
   if(!record) {

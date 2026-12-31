@@ -19,7 +19,7 @@ export const getBondHistory = asyncHandler(async (req: Request, res: Response<Co
 
   const records = await BondHistory.findAll({
     where,
-    order: [['sequence', 'asc']]
+    order: [['entryDate', 'asc'], ['sequence', 'asc']]
   }) as (Model<Types.BondHistoryInterface> & Types.BondHistoryInterface)[]
 
   res.status(200).json({
