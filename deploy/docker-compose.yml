@@ -107,6 +107,6 @@ services:
       - DB_USERNAME=${DB_USERNAME}
       - DB_PASSWORD=${DB_PASSWORD}
 
-      - SYNC_INTERVAL_HOURS=-24
+      - SYNC_INTERVAL_HOURS=${GEOCIVIX_SYNC_INTERVAL_HOURS:-24}
     user: "1001:1001"
     container_name: geocivix-sync

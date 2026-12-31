@@ -212,7 +212,10 @@ def main():
         run(args.dry_run)
         return
 
-    interval = float(os.environ.get('SYNC_INTERVAL_HOURS', '24')) * 3600
+    hours = float(os.environ.get('SYNC_INTERVAL_HOURS', '24'))
+    if hours <= 0:
+        raise SystemExit(f'SYNC_INTERVAL_HOURS must be positive, got {hours}')
+    interval = hours * 3600
     while True:
         try:
             run(args.dry_run)
