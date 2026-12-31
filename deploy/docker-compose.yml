@@ -26,6 +26,9 @@ services:
       - INFOR_DB_HOST=${INFOR_DB_HOST}
       - INFOR_DB_DATABASE=${INFOR_DB_DATABASE}
 
+      - SURETIES_DB_HOST=${SURETIES_DB_HOST}
+      - SURETIES_DB_DATABASE=${SURETIES_DB_DATABASE}
+
       # Automated email via Microsoft Graph, sent as the shared "no reply" app registration (certificate auth).
       # Tenant is ENTRA_TENANT_ID (below). ENTRA_CLIENT_ID is a different app: it only validates inbound tokens.
       - NO_REPLY_CLIENT_ID=${NO_REPLY_CLIENT_ID}
